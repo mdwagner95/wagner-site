@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Color Matcher</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body {
+  font-family: sans-serif;
+  text-align: center;
+  margin-top: 20px;
+}
+a.back {
+  display: block;
+  margin-bottom: 10px;
+  color: #333;
+  text-decoration: none;
+  font-size: 14px;
+}
+a.back:hover { text-decoration: underline; }
+
+h2 { margin-bottom: 6px; }
+
+#levelText {
+  font-size: 18px;
+  margin-bottom: 16px;
+  font-weight: bold;
+}
+
+#swatches {
+  display: flex;
+  justify-content: center;
+  gap: 30px;
+  margin-bottom: 20px;
+}
+.swatchBox { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.swatchLabel { font-size: 14px; font-weight: bold; color: #444; }
+.swatch {
+  width: 140px;
+  height: 140px;
+  border: 2px solid #000;
+  border-radius: 10px;
+  box-shadow: 2px 2px 6px rgba(0,0,0,0.2);
+}
+
+#sliders {
+  width: 340px;
+  margin: 0 auto 14px;
+}
+.sliderRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.sliderLabel {
+  width: 16px;
+  font-weight: bold;
+  font-size: 16px;
+}
+.sliderLabel.r { color: #e74c3c; }
+.sliderLabel.g { color: #27ae60; }
+.sliderLabel.b { color: #2980b9; }
+
+.slider { flex: 1; height: 6px; accent-color: #555; }
+
+.sliderVal {
+  width: 40px;
+  text-align: right;
+  font-family: Consolas, monospace;
+  font-size: 15px;
+}
+
+#codeText, #targetText {
+  font-size: 16px;
+  margin-bottom: 5px;
+  font-family: Consolas, monospace;
+}
+#targetText {
+  font-size: 14px;
+  color: #555;
+  margin-bottom: 14px;
+}
+
+.green { color: green; }
+.red { color: red; }
+
+#meterWrap {
+  width: 340px;
+  height: 14px;
+  margin: 0 auto 4px;
+  background: #eee;
+  border: 1px solid #ccc;
+  border-radius: 7px;
+  overflow: hidden;
+}
+#meterBar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #e74c3c, #f1c40f, #27ae60);
+  transition: width 0.15s;
+}
+#meterLabel {
+  font-size: 13px;
+  color: #555;
+  margin-bottom: 14px;
+}
+
+#status {
+  font-weight: bold;
+  margin-top: 6px;
+}
+#nextBtn {
+  display: none;
+  margin-top: 12px;
+  padding: 8px 16px;
+  font-size: 16px;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<a class="back" href="../index.html">&larr; Back to site</a>
+<h2>Color Matcher</h2>
+<div id="levelText">Level 1 / 10</div>
+
+<div id="swatches">
+  <div class="swatchBox">
+    <div class="swatchLabel">🎯 Target</div>
+    <div id="targetSwatch" class="swatch"></div>
+  </div>
+  <div class="swatchBox">
+    <div class="swatchLabel">🎨 Your Mix</div>
+    <div id="mixSwatch" class="swatch"></div>
+  </div>
+</div>
+
+<div id="sliders">
+  <div class="sliderRow">
+    <label class="sliderLabel r">R</label>
+    <input type="range" id="rSlider" class="slider r" min="0" max="255" value="128">
+    <span id="rVal" class="sliderVal">128</span>
+  </div>
+  <div class="sliderRow">
+    <label class="sliderLabel g">G</label>
+    <input type="range" id="gSlider" class="slider g" min="0" max="255" value="128">
+    <span id="gVal" class="sliderVal">128</span>
+  </div>
+  <div class="sliderRow">
+    <label class="sliderLabel b">B</label>
+    <input type="range" id="bSlider" class="slider b" min="0" max="255" value="128">
+    <span id="bVal" class="sliderVal">128</span>
+  </div>
+</div>
+
+<div id="codeText"></div>
+<div id="targetText"></div>
+
+<div id="meterWrap"><div id="meterBar"></div></div>
+<div id="meterLabel">Match: 0%</div>
+
+<div id="status"></div>
+<button id="nextBtn">Next Level ➡️</button>
+
+<script>
+const levelText = document.getElementById("levelText");
+const targetSwatch = document.getElementById("targetSwatch");
+const mixSwatch = document.getElementById("mixSwatch");
+const rSlider = document.getElementById("rSlider");
+const gSlider = document.getElementById("gSlider");
+const bSlider = document.getElementById("bSlider");
+const rVal = document.getElementById("rVal");
+const gVal = document.getElementById("gVal");
+const bVal = document.getElementById("bVal");
+const codeText = document.getElementById("codeText");
+const targetText = document.getElementById("targetText");
+const meterBar = document.getElementById("meterBar");
+const meterLabel = document.getElementById("meterLabel");
+const statusText = document.getElementById("status");
+const nextBtn = document.getElementById("nextBtn");
+
+// Levels get harder: tolerance shrinks as the colors go on.
+const levels = [
+  {name:"Red",         r:255, g:0,   b:0,   tol:26},
+  {name:"Green",       r:0,   g:128, b:0,   tol:24},
+  {name:"Black",       r:0,   g:0,   b:0,   tol:22},
+  {name:"Yellow",      r:255, g:255, b:0,   tol:20},
+  {name:"Gray",        r:128, g:128, b:128, tol:18},
+  {name:"Lighter Gray",r:211, g:211, b:211, tol:15},
+  {name:"Purple",      r:128, g:0,   b:128, tol:13},
+  {name:"Brown",       r:165, g:42,  b:42,  tol:11},
+  {name:"Turquoise",   r:64,  g:224, b:208, tol:9},
+  {name:"Lavender",    r:230, g:230, b:250, tol:6},
+];
+
+let currentLevel = 0;
+let target = {...levels[currentLevel]};
+let mix = {r:128, g:128, b:128};
+let readyForNext = false;
+
+function rgbCss(c) {
+  return `rgb(${c.r}, ${c.g}, ${c.b})`;
+}
+
+function colored(val, targetVal, tol) {
+  const diff = Math.abs(val - targetVal);
+  const cls = diff <= tol ? "green" : "red";
+  return `<span class="${cls}">${val}</span>`;
+}
+
+function update() {
+  mix.r = Number(rSlider.value);
+  mix.g = Number(gSlider.value);
+  mix.b = Number(bSlider.value);
+
+  rVal.textContent = mix.r;
+  gVal.textContent = mix.g;
+  bVal.textContent = mix.b;
+
+  targetSwatch.style.background = rgbCss(target);
+  mixSwatch.style.background = rgbCss(mix);
+
+  levelText.textContent = `Level ${currentLevel + 1} / ${levels.length}`;
+
+  codeText.innerHTML =
+    `Your Color: rgb(${colored(mix.r, target.r, target.tol)}, ` +
+    `${colored(mix.g, target.g, target.tol)}, ${colored(mix.b, target.b, target.tol)})`;
+  targetText.textContent = `🎯 Target Color: ${target.name}`;
+
+  const dist = Math.sqrt((mix.r-target.r)**2 + (mix.g-target.g)**2 + (mix.b-target.b)**2);
+  const maxDist = Math.sqrt(3 * 255 * 255);
+  const matchPct = Math.max(0, Math.round(100 - (dist / maxDist) * 100));
+  meterBar.style.width = matchPct + "%";
+  meterLabel.textContent = `Match: ${matchPct}%`;
+
+  const dr = Math.abs(mix.r - target.r);
+  const dg = Math.abs(mix.g - target.g);
+  const db = Math.abs(mix.b - target.b);
+
+  if (dr <= target.tol && dg <= target.tol && db <= target.tol) {
+    statusText.textContent = "✅ Correct!";
+    readyForNext = true;
+    nextBtn.style.display = "inline-block";
+  } else {
+    statusText.textContent = "❌ Keep adjusting!";
+    readyForNext = false;
+    nextBtn.style.display = "none";
+  }
+}
+
+[rSlider, gSlider, bSlider].forEach(s => s.addEventListener("input", update));
+
+nextBtn.addEventListener("click", () => {
+  if (!readyForNext) return;
+  if (currentLevel < levels.length - 1) {
+    currentLevel++;
+    target = {...levels[currentLevel]};
+    mix = {r:128, g:128, b:128};
+    rSlider.value = 128;
+    gSlider.value = 128;
+    bSlider.value = 128;
+    readyForNext = false;
+    nextBtn.style.display = "none";
+    update();
+  } else {
+    alert("🎉 You matched all 10 colors!");
+    nextBtn.style.display = "none";
+  }
+});
+
+update();
+</script>
+
+</body>
+</html>
