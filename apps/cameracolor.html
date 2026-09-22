@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Camera Color Picker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+* { box-sizing: border-box; }
+body {
+  font-family: sans-serif;
+  text-align: center;
+  margin: 0;
+  padding: 20px 14px 40px;
+  background: #111;
+  color: #eee;
+}
+a.back {
+  display: block;
+  margin-bottom: 14px;
+  color: #9ab;
+  text-decoration: none;
+  font-size: 14px;
+}
+a.back:hover { text-decoration: underline; }
+
+h2 { margin: 0 0 4px; }
+p.sub { color: #aaa; font-size: 13px; margin: 0 0 18px; }
+
+#stage {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #000;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+}
+video, #photoCanvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#photoCanvas { display: none; }
+
+#targetBox {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 50px;
+  height: 50px;
+  transform: translate(-50%, -50%);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000;
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+#statusMsg {
+  max-width: 480px;
+  margin: 14px auto;
+  font-size: 14px;
+  color: #f1c40f;
+  min-height: 18px;
+}
+
+.controls {
+  margin-top: 16px;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+button {
+  padding: 12px 22px;
+  font-size: 16px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  background: #2980b9;
+  color: #fff;
+}
+button:active { background: #1f6391; }
+button.secondary { background: #444; }
+button.secondary:active { background: #2c2c2c; }
+button:disabled { background: #555; cursor: not-allowed; }
+
+#result {
+  display: none;
+  max-width: 480px;
+  margin: 20px auto 0;
+  background: #1c1c1c;
+  border-radius: 10px;
+  padding: 16px;
+}
+#resultRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+#swatch {
+  width: 70px;
+  height: 70px;
+  border-radius: 8px;
+  border: 2px solid #555;
+  flex-shrink: 0;
+}
+#resultText { text-align: left; font-family: Consolas, monospace; font-size: 16px; }
+#resultText div { margin: 2px 0; }
+</style>
+</head>
+<body>
+
+<a class="back" href="../index.html">&larr; Back to site</a>
+<h2>Camera Color Picker</h2>
+<p class="sub">Point the square at something, then take a photo to read its RGB color.</p>
+
+<div id="stage">
+  <video id="video" autoplay playsinline muted></video>
+  <canvas id="photoCanvas"></canvas>
+  <div id="targetBox"></div>
+</div>
+
+<div id="statusMsg"></div>
+
+<div class="controls" id="liveControls" style="display:none;">
+  <button id="takeBtn">Take a Photo</button>
+  <button id="switchBtn" class="secondary">Switch Camera</button>
+</div>
+
+<div class="controls" id="startControls">
+  <button id="startBtn">Enable Camera</button>
+</div>
+
+<div class="controls" id="capturedControls" style="display:none;">
+  <button id="retakeBtn" class="secondary">↩️ Retake</button>
+</div>
+
+<div id="result">
+  <div id="resultRow">
+    <div id="swatch"></div>
+    <div id="resultText">
+      <div id="rgbText">RGB(0, 0, 0)</div>
+      <div id="hexText">#000000</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const video = document.getElementById("video");
+const photoCanvas = document.getElementById("photoCanvas");
+const statusMsg = document.getElementById("statusMsg");
+const liveControls = document.getElementById("liveControls");
+const startControls = document.getElementById("startControls");
+const capturedControls = document.getElementById("capturedControls");
+const startBtn = document.getElementById("startBtn");
+const takeBtn = document.getElementById("takeBtn");
+const switchBtn = document.getElementById("switchBtn");
+const retakeBtn = document.getElementById("retakeBtn");
+const result = document.getElementById("result");
+const swatch = document.getElementById("swatch");
+const rgbText = document.getElementById("rgbText");
+const hexText = document.getElementById("hexText");
+
+const SAMPLE_SIZE = 50; // px, matches #targetBox on-screen size
+let currentStream = null;
+let facingMode = "environment";
+
+function setStatus(msg) {
+  statusMsg.textContent = msg || "";
+}
+
+async function startCamera() {
+  if (!window.isSecureContext) {
+    setStatus("Camera access needs HTTPS. Load this page over https:// for it to work in Safari.");
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    setStatus("This browser doesn't support camera access.");
+    return;
+  }
+
+  stopCamera();
+  setStatus("Requesting camera access…");
+  startBtn.disabled = true;
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: facingMode } },
+      audio: false
+    });
+    currentStream = stream;
+    video.srcObject = stream;
+    await video.play();
+    setStatus("");
+    startControls.style.display = "none";
+    liveControls.style.display = "flex";
+    capturedControls.style.display = "none";
+    result.style.display = "none";
+    video.style.display = "block";
+    photoCanvas.style.display = "none";
+  } catch (err) {
+    startBtn.disabled = false;
+    if (err.name === "NotAllowedError" || err.name === "SecurityError") {
+      setStatus("Camera permission was denied. Enable it for this site in Safari Settings, then tap Enable Camera again.");
+    } else if (err.name === "NotFoundError") {
+      setStatus("No camera was found on this device.");
+    } else if (err.name === "NotReadableError") {
+      setStatus("The camera is already in use by another app.");
+    } else {
+      setStatus("Couldn't start the camera (" + err.name + ").");
+    }
+  }
+}
+
+function stopCamera() {
+  if (currentStream) {
+    currentStream.getTracks().forEach(t => t.stop());
+    currentStream = null;
+  }
+}
+
+function toHex(r, g, b) {
+  return "#" + [r, g, b].map(v => v.toString(16).padStart(2, "0")).join("");
+}
+
+function takePhoto() {
+  const vw = video.videoWidth;
+  const vh = video.videoHeight;
+  if (!vw || !vh) return;
+
+  photoCanvas.width = vw;
+  photoCanvas.height = vh;
+  const ctx = photoCanvas.getContext("2d");
+  ctx.drawImage(video, 0, 0, vw, vh);
+
+  // Map the on-screen sample square to actual pixels in the captured frame.
+  const scaleX = vw / video.clientWidth;
+  const scaleY = vh / video.clientHeight;
+  const sampleW = SAMPLE_SIZE * scaleX;
+  const sampleH = SAMPLE_SIZE * scaleY;
+  const sx = vw / 2 - sampleW / 2;
+  const sy = vh / 2 - sampleH / 2;
+
+  const data = ctx.getImageData(sx, sy, sampleW, sampleH).data;
+  let rSum = 0, gSum = 0, bSum = 0, count = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    rSum += data[i];
+    gSum += data[i + 1];
+    bSum += data[i + 2];
+    count++;
+  }
+  const r = Math.round(rSum / count);
+  const g = Math.round(gSum / count);
+  const b = Math.round(bSum / count);
+
+  // Mark the sampled square on the frozen photo for reference.
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = "#fff";
+  ctx.strokeRect(sx, sy, sampleW, sampleH);
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = "#000";
+  ctx.strokeRect(sx, sy, sampleW, sampleH);
+
+  swatch.style.background = `rgb(${r}, ${g}, ${b})`;
+  rgbText.textContent = `RGB(${r}, ${g}, ${b})`;
+  hexText.textContent = toHex(r, g, b).toUpperCase();
+  result.style.display = "block";
+
+  video.style.display = "none";
+  photoCanvas.style.display = "block";
+  liveControls.style.display = "none";
+  capturedControls.style.display = "flex";
+}
+
+startBtn.addEventListener("click", startCamera);
+takeBtn.addEventListener("click", takePhoto);
+retakeBtn.addEventListener("click", () => {
+  video.style.display = "block";
+  photoCanvas.style.display = "none";
+  liveControls.style.display = "flex";
+  capturedControls.style.display = "none";
+  result.style.display = "none";
+});
+switchBtn.addEventListener("click", () => {
+  facingMode = facingMode === "environment" ? "user" : "environment";
+  startCamera();
+});
+
+window.addEventListener("beforeunload", stopCamera);
+
+// Try to start automatically; if the browser blocks it without a gesture,
+// the "Enable Camera" button is still there as a fallback.
+startCamera();
+</script>
+
+</body>
+</html>
