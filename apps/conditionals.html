@@ -1218,7 +1218,7 @@ const LEVELS = [
       ] } ],
   },
   {
-    description: 'Make the counter get bigger. When the counter gets to 30, reset the counter and make the ball get bigger by 5.',
+    description: 'Make the counter increase by 1. When the counter gets to 30, reset the counter and make the ball get bigger by 5.',
     stmts: [ { obj: 'counter', prop: 'value', op: '+=' } ],
     ifs: [ { obj: 'counter', prop: 'value', cmp: ['==', '>='], val: 30,
       body: [
@@ -1227,7 +1227,7 @@ const LEVELS = [
       ] } ],
   },
   {
-    description: 'Make the counter bigger by 1. When it gets to 30, reset the counter and move the ball down by 1.',
+    description: 'Make the counter increase by 1. When it gets to 30, reset the counter and move the ball down by 1.',
     stmts: [ { obj: 'counter', prop: 'value', op: '+=', val: 1 } ],
     ifs: [ { obj: 'counter', prop: 'value', cmp: ['==', '>='], val: 30,
       body: [
