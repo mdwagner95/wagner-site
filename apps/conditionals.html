@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Conditionals &amp; Blocks</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+* { box-sizing: border-box; }
+body {
+  font-family: sans-serif;
+  margin: 0;
+  padding: 16px 20px 40px;
+  background: #f5f5f5;
+}
+a.back {
+  display: block;
+  margin-bottom: 8px;
+  color: #333;
+  text-decoration: none;
+  font-size: 14px;
+}
+a.back:hover { text-decoration: underline; }
+h2 { margin: 0 0 4px; }
+p.sub { color: #555; font-size: 13.5px; margin: 0 0 12px; }
+
+details {
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  font-size: 13.5px;
+}
+details summary { cursor: pointer; font-weight: bold; color: #2980b9; }
+details ul { margin: 8px 0 0; padding-left: 20px; }
+details code { background: #eee; padding: 1px 5px; border-radius: 4px; }
+
+/* ---------- Palette ---------- */
+#palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+.paletteGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.paletteGroupLabel {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #888;
+}
+.paletteTokens { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.token {
+  font-family: Consolas, monospace;
+  font-size: 14px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(0,0,0,0.15);
+  background: #fff;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  white-space: nowrap;
+}
+.token.cat-line-ball, .token.cat-line-if, .token.cat-line-counter { font-weight: bold; }
+.token.cat-line-ball { color: #2c3e50; background: #eef1f3; }
+.token.cat-line-counter { color: #1e8449; background: #eafaf1; }
+.token.cat-prop { color: #2980b9; background: #eaf4fb; }
+.token.cat-op { color: #e67e22; background: #fdf1e5; }
+.token.cat-cmp { color: #16a085; background: #e8f6f3; }
+.token.cat-num { color: #8e44ad; background: #f3ebf6; }
+.token.cat-fill { color: #b7791f; background: #fdf3e0; }
+.token.cat-line-if { color: #d6336c; background: #fdeaf0; }
+
+.draggable-mirror {
+  z-index: 999;
+  opacity: 0.9;
+  pointer-events: none;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+}
+.draggable-mirror.line {
+  max-width: 480px;
+  max-height: 220px;
+  overflow: hidden;
+  background: #fff;
+  border-radius: 6px;
+}
+.draggable-source--is-dragging { opacity: 0.35; }
+
+/* ---------- Layout ---------- */
+#layout {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+#builderPanel {
+  flex: 1 1 480px;
+  min-width: 300px;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  padding: 14px;
+}
+#programArea { min-height: 120px; }
+.programHeader {
+  font-family: Consolas, monospace;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: #333;
+  background: #f7f7f7;
+  border: 1px solid #e3e3e3;
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin: 0 0 8px 0;
+  white-space: pre;
+  user-select: none;
+}
+.programHeader .kw { color: #d6336c; font-weight: bold; }
+.programHeader .str { color: #b7791f; }
+#programArea.fnBody {
+  margin-left: 26px;
+  padding-left: 12px;
+  border-left: 2px solid #e3e3e3;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-family: Consolas, monospace;
+  font-size: 14.5px;
+  padding: 5px 2px;
+  margin-bottom: 4px;
+  border-radius: 6px;
+}
+.line.incomplete { background: #fffbea; }
+.line.stmt { }
+.line.if .ifHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+}
+.line.if { flex-direction: column; align-items: stretch; }
+
+.dot, .paren, .colon { color: #555; font-weight: bold; }
+.kw { color: #d6336c; font-weight: bold; }
+
+.slot {
+  font-family: Consolas, monospace;
+  font-size: 13.5px;
+  padding: 2px 20px 2px 9px;
+  border-radius: 5px;
+  display: inline-block;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-repeat: no-repeat;
+  background-position: right 5px center;
+  background-size: 9px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'><path d='M0 0 L10 0 L5 6 Z' fill='%23888'/></svg>");
+}
+.slot.empty {
+  border: 1px dashed #aaa;
+  color: #999;
+  font-style: italic;
+  background-color: #fafafa;
+}
+.slot.filled { cursor: pointer; border: 1px solid transparent; }
+.slot.filled.slot-prop { color: #2980b9; background-color: #eaf4fb; }
+.slot.filled.slot-op { color: #e67e22; background-color: #fdf1e5; }
+.slot.filled.slot-cmp { color: #16a085; background-color: #e8f6f3; }
+.slot.filled.slot-num { color: #8e44ad; background-color: #f3ebf6; }
+.slot.filled.slot-obj-ball { color: #2c3e50; background-color: #eef1f3; font-weight: bold; }
+.slot.filled.slot-obj-counter { color: #1e8449; background-color: #eafaf1; font-weight: bold; }
+.slot.filled.slot-fill { color: #b7791f; background-color: #fdf3e0; }
+.slot.dropHover { outline: 2px solid #2980b9; outline-offset: 1px; }
+
+input.slot.slot-num {
+  width: 56px;
+  text-align: center;
+  border: 1px solid transparent;
+  background-position: right 0 center;
+  background-image: none;
+}
+input.slot.slot-num.empty { border: 1px dashed #aaa; }
+input.slot.slot-num::placeholder { color: #999; font-style: italic; }
+input.slot.slot-num::-webkit-inner-spin-button,
+input.slot.slot-num::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input.slot.slot-num { appearance: textfield; -moz-appearance: textfield; }
+
+input.slot.slot-fill {
+  width: 92px;
+  text-align: center;
+  border: 1px solid transparent;
+  background-image: none;
+}
+input.slot.slot-fill.empty { border: 1px dashed #aaa; }
+input.slot.slot-fill::placeholder { color: #999; font-style: italic; }
+
+.moveHandle {
+  display: inline-flex;
+  align-items: center;
+  color: #aaa;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  padding: 2px;
+  margin-right: 2px;
+  border-radius: 4px;
+}
+.moveHandle:hover { color: #555; background: #f0f0f0; }
+.moveHandle:active { cursor: grabbing; }
+.moveHandle svg { -webkit-user-drag: none; pointer-events: none; }
+
+.line.dragOverBefore { box-shadow: inset 0 3px 0 0 #2980b9; }
+.line.dragOverAfter { box-shadow: inset 0 -3px 0 0 #2980b9; }
+
+.lineControls { margin-left: auto; display: flex; gap: 2px; }
+.lineControls button {
+  font-size: 11px;
+  padding: 2px 6px;
+  border: 1px solid #ccc;
+  background: #f7f7f7;
+  border-radius: 4px;
+  cursor: pointer;
+  color: #555;
+}
+.lineControls button.delBtn { color: #c0392b; }
+
+.body {
+  margin-left: 26px;
+  padding-left: 12px;
+  border-left: 2px solid #e3e3e3;
+  margin-top: 2px;
+  margin-bottom: 6px;
+}
+
+.line-dropzone {
+  border: 2px dashed #ccc;
+  border-radius: 8px;
+  padding: 8px;
+  margin-top: 4px;
+  text-align: center;
+  color: #999;
+  font-size: 12.5px;
+}
+.line-dropzone.dropHover { border-color: #2980b9; background: #eaf4fb; color: #2980b9; }
+
+#stagePanel {
+  flex: 0 0 430px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+#stageBox {
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  padding: 10px;
+  text-align: center;
+}
+#stageCanvas {
+  background: #eef3f7;
+  border: 2px solid #333;
+  border-radius: 8px;
+  max-width: 100%;
+  display: block;
+}
+
+.canvasWrap { position: relative; display: inline-block; max-width: 100%; }
+
+.hoverInfo {
+  display: none;
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: rgba(255,255,255,0.95);
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  padding: 6px 9px;
+  font-family: Consolas, monospace;
+  font-size: 12px;
+  color: #333;
+  text-align: left;
+  white-space: pre;
+  pointer-events: none;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+}
+.hoverInfo .hoverInfoTitle { font-weight: bold; color: #2980b9; }
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 10px;
+}
+#stageBox .controls { margin-top: 0; margin-bottom: 10px; }
+button.ctrlBtn {
+  padding: 8px 14px;
+  font-size: 14px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  background: #2980b9;
+  color: #fff;
+}
+button.ctrlBtn:hover { background: #1f6391; }
+button.ctrlBtn.secondary { background: #777; }
+button.ctrlBtn.secondary:hover { background: #555; }
+button.ctrlBtn:disabled { opacity: 0.45; cursor: not-allowed; background: #999; }
+button#runBtn.running { background: #27ae60; }
+
+.speedRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #444;
+  margin-top: 10px;
+}
+
+#errorBox {
+  display: none;
+  background: #fdecea;
+  border: 1px solid #e74c3c;
+  color: #c0392b;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-family: Consolas, monospace;
+  white-space: pre-wrap;
+}
+
+#codePanel {
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+#codePanel h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: #555;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+#codeOut {
+  margin: 0;
+  background: #111;
+  color: #c8d6e5;
+  border-radius: 6px;
+  padding: 8px;
+  font-family: Consolas, monospace;
+  font-size: 12.5px;
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+#levelPanel {
+  flex: 0 0 260px;
+  min-width: 220px;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  padding: 14px;
+  align-self: flex-start;
+}
+#levelPanel h3 { margin: 0 0 10px; font-size: 15px; color: #333; }
+.levelDesc { font-size: 14px; line-height: 1.55; color: #333; margin: 0 0 10px; white-space: pre-line; }
+.levelStatus { min-height: 20px; font-size: 13.5px; font-weight: bold; margin-bottom: 10px; }
+.levelStatus.pass { color: #1e8449; }
+.levelStatus.fail { color: #c0392b; }
+#levelPanel .controls { flex-direction: column; align-items: stretch; margin-top: 4px; }
+#levelPanel .controls button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+@media (max-width: 1150px) {
+  #stagePanel, #levelPanel { flex: 1 1 100%; }
+}
+</style>
+</head>
+<body>
+
+<a class="back" href="../index.html">&larr; Back to site</a>
+<h2>Conditionals &amp; Blocks</h2>
+<p class="sub">Drag tokens into the blanks to build lines of code, like a mix of Blockly and a Parsons problem.</p>
+
+<details>
+  <summary>How this works</summary>
+  <ul>
+    <li>Drag <code>ball</code>, <code>counter</code>, or <code>if ( ) :</code> from the palette into a dashed box to add a new line. <code>counter</code> is a label on the stage whose <code>value</code> you can change (like CMU CS Academy's <code>Label</code>).</li>
+    <li>Drag a property, operator, comparison, or number token onto a blank to fill it in &mdash; or tap any blank: object/property/operator/comparison blanks open a dropdown of options, number blanks let you type any number, and <code>fill</code> (the shape's color) takes a color name typed as text or dragged from the Color group.</li>
+    <li>Drag the ✛ handle on the left of a line to reorder it (or move it into/out of an <code>if</code>), and tap ✕ to delete one.</li>
+    <li>Every line at the top level runs once per "step" &mdash; like CMU CS Academy's <code>onStep</code>. Lines inside an <code>if</code> only run when its condition is true.</li>
+    <li>Read the task in the Level panel on the right, build a program that matches it, then click <strong>Check My Code</strong>. Once it's correct, <strong>Next Level</strong> unlocks.</li>
+  </ul>
+</details>
+
+<div id="palette">
+  <div class="paletteGroup">
+    <div class="paletteGroupLabel">Object</div>
+    <div class="paletteTokens">
+      <div class="token cat-line-ball" data-cat="line-ball">ball</div>
+      <div class="token cat-line-counter" data-cat="line-counter">counter</div>
+    </div>
+  </div>
+  <div class="paletteGroup">
+    <div class="paletteGroupLabel">Property</div>
+    <div class="paletteTokens">
+      <div class="token cat-prop" data-cat="prop" data-val="centerX">centerX</div>
+      <div class="token cat-prop" data-cat="prop" data-val="centerY">centerY</div>
+      <div class="token cat-prop" data-cat="prop" data-val="radius">radius</div>
+      <div class="token cat-prop" data-cat="prop" data-val="value">value</div>
+      <div class="token cat-prop" data-cat="prop" data-val="fill">fill</div>
+    </div>
+  </div>
+  <div class="paletteGroup">
+    <div class="paletteGroupLabel">Change</div>
+    <div class="paletteTokens">
+      <div class="token cat-op" data-cat="op" data-val="+=">+=</div>
+      <div class="token cat-op" data-cat="op" data-val="-=">-=</div>
+      <div class="token cat-op" data-cat="op" data-val="=">=</div>
+    </div>
+  </div>
+  <div class="paletteGroup">
+    <div class="paletteGroupLabel">Compare</div>
+    <div class="paletteTokens">
+      <div class="token cat-cmp" data-cat="cmp" data-val=">">&gt;</div>
+      <div class="token cat-cmp" data-cat="cmp" data-val="<">&lt;</div>
+      <div class="token cat-cmp" data-cat="cmp" data-val=">=">&gt;=</div>
+      <div class="token cat-cmp" data-cat="cmp" data-val="<=">&lt;=</div>
+      <div class="token cat-cmp" data-cat="cmp" data-val="==">==</div>
+    </div>
+  </div>
+  <div class="paletteGroup">
+    <div class="paletteGroupLabel">Number</div>
+    <div class="paletteTokens">
+      <div class="token cat-num" data-cat="num" data-val="1">1</div>
+      <div class="token cat-num" data-cat="num" data-val="5">5</div>
+      <div class="token cat-num" data-cat="num" data-val="10">10</div>
+      <div class="token cat-num" data-cat="num" data-val="100">100</div>
+    </div>
+  </div>
+  <div class="paletteGroup">
+    <div class="paletteGroupLabel">Color</div>
+    <div class="paletteTokens">
+      <div class="token cat-fill" data-cat="fill" data-val="red">"red"</div>
+      <div class="token cat-fill" data-cat="fill" data-val="blue">"blue"</div>
+      <div class="token cat-fill" data-cat="fill" data-val="green">"green"</div>
+      <div class="token cat-fill" data-cat="fill" data-val="black">"black"</div>
+    </div>
+  </div>
+  <div class="paletteGroup">
+    <div class="paletteGroupLabel">Control</div>
+    <div class="paletteTokens">
+      <div class="token cat-line-if" data-cat="line-if">if ( ) :</div>
+    </div>
+  </div>
+</div>
+
+<div id="layout">
+  <div id="builderPanel">
+    <pre id="programHeader" class="programHeader">ball = Circle(200, 200, 20, fill=<span class="str">"red"</span>)
+counter = Label(0, 200, 36, size=30)
+
+<span class="kw">def</span> onMousePress(mouseX, mouseY):</pre>
+    <div id="programArea" class="fnBody"></div>
+  </div>
+
+  <div id="stagePanel">
+    <div id="stageBox">
+      <div class="controls">
+        <button id="runBtn" class="ctrlBtn">Run</button>
+        <button id="stopBtn" class="ctrlBtn secondary">Stop</button>
+        <button id="checkBtn" class="ctrlBtn">Check My Code</button>
+      </div>
+      <div class="canvasWrap">
+        <canvas id="stageCanvas" width="400" height="400"></canvas>
+        <div id="hoverInfo" class="hoverInfo"></div>
+      </div>
+      <div class="speedRow">
+        Speed <input type="range" id="speedSlider" min="30" max="500" value="50" step="10">
+        <span id="speedVal">120ms/step</span>
+      </div>
+    </div>
+
+    <div id="errorBox"></div>
+
+    <div id="codePanel">
+      <h3>Python-style Preview</h3>
+      <pre id="codeOut"></pre>
+    </div>
+  </div>
+
+  <div id="levelPanel">
+    <h3>Level <span id="levelNum">1</span> of 10</h3>
+    <p id="levelDesc" class="levelDesc"></p>
+    <div id="levelStatus" class="levelStatus"></div>
+    <div class="controls">
+      <button id="prevLevelBtn" class="ctrlBtn secondary">&#9664; Prev</button>
+      <button id="nextLevelBtn" class="ctrlBtn" disabled>Next Level &#9654;</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/@shopify/draggable@1.2.1/build/umd/index.js"></script>
+<script>
+/* ============== Data model ============== */
+
+let nextId = 1;
+function makeStmt(obj) { return { id: nextId++, kind: 'stmt', obj, prop: null, op: null, val: null }; }
+function makeIf(obj)   { return { id: nextId++, kind: 'if',   obj, prop: null, cmp: null, val: null, body: [] }; }
+
+let program = [];
+
+function resolveList(listPath) {
+  let list = program;
+  for (const idx of listPath) list = list[idx].body;
+  return list;
+}
+
+function deleteLine(listPath, idx) {
+  resolveList(listPath).splice(idx, 1);
+  renderAll();
+}
+
+function findLineOwner(list, listPath, id) {
+  for (let i = 0; i < list.length; i++) {
+    if (list[i].id === id) return { listPath, index: i };
+    if (list[i].kind === 'if') {
+      const found = findLineOwner(list[i].body, [...listPath, i], id);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+function moveLineByDrag(sourceListPath, sourceId, targetListPath, targetId, position) {
+  const sourceList = resolveList(sourceListPath);
+  const srcIdx = sourceList.findIndex(l => l.id === sourceId);
+  if (srcIdx === -1) return;
+  const [draggedLine] = sourceList.splice(srcIdx, 1);
+
+  const targetList = resolveList(targetListPath);
+  if (targetId == null) {
+    targetList.push(draggedLine);
+  } else {
+    const tgtIdx = targetList.findIndex(l => l.id === targetId);
+    const insertAt = tgtIdx === -1 ? targetList.length : (position === 'before' ? tgtIdx : tgtIdx + 1);
+    targetList.splice(insertAt, 0, draggedLine);
+  }
+  renderAll();
+}
+
+/* ============== Rendering ============== */
+
+const OBJECTS = ['ball', 'counter'];
+const PROPS_BY_OBJECT = {
+  ball: ['centerX', 'centerY', 'radius', 'fill'],
+  counter: ['centerX', 'centerY', 'value', 'fill'],
+};
+const IF_PROPS_BY_OBJECT = {
+  ball: ['centerX', 'centerY', 'radius'],
+  counter: ['centerX', 'centerY', 'value'],
+};
+const PLACEHOLDER = { obj: 'obj', prop: 'prop', op: 'op', cmp: 'cmp', val: 'num' };
+
+function propOptionsFor(line) {
+  const table = line.kind === 'if' ? IF_PROPS_BY_OBJECT : PROPS_BY_OBJECT;
+  return table[line.obj] || [];
+}
+
+function resetPropDependents(line) {
+  line.val = null;
+  if (line.kind === 'stmt') line.op = (line.prop === 'fill') ? '=' : null;
+  else line.cmp = null;
+}
+
+function resetObjDependents(line) {
+  line.prop = null;
+  resetPropDependents(line);
+}
+
+function textSpan(text, cls) {
+  const s = document.createElement('span');
+  s.className = cls;
+  s.textContent = text;
+  return s;
+}
+
+const MOVE_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" draggable="false">' +
+  '<polyline points="5 9 2 12 5 15"></polyline><polyline points="9 5 12 2 15 5"></polyline>' +
+  '<polyline points="15 19 12 22 9 19"></polyline><polyline points="19 9 22 12 19 15"></polyline>' +
+  '<line x1="2" y1="12" x2="22" y2="12"></line><line x1="12" y1="2" x2="12" y2="22"></line></svg>';
+
+function makeMoveHandle() {
+  const span = document.createElement('span');
+  span.className = 'moveHandle';
+  span.title = 'Drag to reorder';
+  span.innerHTML = MOVE_ICON;
+  span.setAttribute('draggable', 'false');
+  span.addEventListener('dragstart', (e) => e.preventDefault());
+  return span;
+}
+
+function makeSlot(accepts, line, listPath, lineIndex) {
+  const field = accepts; // 'obj' | 'prop' | 'op' | 'cmp' | 'val'
+  const value = line[field];
+
+  if (accepts === 'val' && line.prop === 'fill') {
+    const el = document.createElement('input');
+    el.type = 'text';
+    el.className = 'slot slot-fill' + (value == null ? ' empty' : ' filled');
+    el.dataset.accepts = 'fill';
+    el.dataset.path = JSON.stringify({ listPath, lineIndex, field: 'val' });
+    el.placeholder = 'color';
+    if (value != null) el.value = value;
+
+    el.addEventListener('click', (e) => e.stopPropagation());
+    el.addEventListener('change', () => {
+      const raw = el.value;
+      resolveList(listPath)[lineIndex].val = raw === '' ? null : raw;
+      renderAll();
+    });
+
+    return el;
+  }
+
+  if (accepts === 'val') {
+    const el = document.createElement('input');
+    el.type = 'number';
+    el.className = 'slot slot-num' + (value == null ? ' empty' : ' filled');
+    el.dataset.accepts = 'num';
+    el.dataset.path = JSON.stringify({ listPath, lineIndex, field: 'val' });
+    el.placeholder = 'num';
+    if (value != null) el.value = value;
+
+    el.addEventListener('click', (e) => e.stopPropagation());
+    el.addEventListener('change', () => {
+      const raw = el.value;
+      resolveList(listPath)[lineIndex].val = raw === '' ? null : Number(raw);
+      renderAll();
+    });
+
+    return el;
+  }
+
+  let options;
+  if (accepts === 'obj') options = OBJECTS;
+  else if (accepts === 'prop') options = propOptionsFor(line);
+  else if (accepts === 'op') options = (line.prop === 'fill') ? ['='] : ['+=', '-=', '='];
+  else if (accepts === 'cmp') options = ['>', '<', '>=', '<=', '=='];
+
+  const el = document.createElement('select');
+  const extraClass = (accepts === 'obj' && value != null) ? (' slot-obj-' + value) : '';
+  el.className = 'slot slot-' + accepts + extraClass + (value == null ? ' empty' : ' filled');
+  el.dataset.accepts = accepts;
+  el.dataset.path = JSON.stringify({ listPath, lineIndex, field });
+
+  const blank = document.createElement('option');
+  blank.value = '';
+  blank.textContent = PLACEHOLDER[accepts];
+  if (value == null) blank.selected = true;
+  el.appendChild(blank);
+
+  for (const opt of options) {
+    const o = document.createElement('option');
+    o.value = opt;
+    o.textContent = opt;
+    if (value != null && String(value) === opt) o.selected = true;
+    el.appendChild(o);
+  }
+
+  el.addEventListener('click', (e) => e.stopPropagation());
+  el.addEventListener('change', () => {
+    const raw = el.value;
+    const ln = resolveList(listPath)[lineIndex];
+    ln[field] = raw === '' ? null : raw;
+    if (accepts === 'obj') resetObjDependents(ln);
+    else if (accepts === 'prop') resetPropDependents(ln);
+    renderAll();
+  });
+
+  return el;
+}
+
+function makeLineControls(listPath, idx) {
+  const wrap = document.createElement('span');
+  wrap.className = 'lineControls';
+  const del = document.createElement('button');
+  del.textContent = '✕';
+  del.className = 'delBtn';
+  del.addEventListener('click', () => deleteLine(listPath, idx));
+  wrap.appendChild(del);
+  return wrap;
+}
+
+function isIncomplete(line) {
+  if (line.kind === 'stmt') return line.obj == null || line.prop == null || line.op == null || line.val == null;
+  return line.obj == null || line.prop == null || line.cmp == null || line.val == null;
+}
+
+function renderLineList(list, container, listPath) {
+  container.innerHTML = '';
+  list.forEach((line, idx) => {
+    const lineEl = document.createElement('div');
+    lineEl.className = 'line ' + line.kind + (isIncomplete(line) ? ' incomplete' : '');
+    lineEl.dataset.lineId = line.id;
+    lineEl.dataset.listPath = JSON.stringify(listPath);
+
+    if (line.kind === 'stmt') {
+      lineEl.appendChild(makeMoveHandle());
+      lineEl.appendChild(makeSlot('obj', line, listPath, idx));
+      lineEl.appendChild(textSpan('.', 'dot'));
+      lineEl.appendChild(makeSlot('prop', line, listPath, idx));
+      lineEl.appendChild(makeSlot('op', line, listPath, idx));
+      lineEl.appendChild(makeSlot('val', line, listPath, idx));
+      lineEl.appendChild(makeLineControls(listPath, idx));
+    } else {
+      const header = document.createElement('div');
+      header.className = 'ifHeader';
+      header.appendChild(makeMoveHandle());
+      header.appendChild(textSpan('if', 'kw'));
+      header.appendChild(textSpan('(', 'paren'));
+      header.appendChild(makeSlot('obj', line, listPath, idx));
+      header.appendChild(textSpan('.', 'dot'));
+      header.appendChild(makeSlot('prop', line, listPath, idx));
+      header.appendChild(makeSlot('cmp', line, listPath, idx));
+      header.appendChild(makeSlot('val', line, listPath, idx));
+      header.appendChild(textSpan(')', 'paren'));
+      header.appendChild(textSpan(':', 'colon'));
+      header.appendChild(makeLineControls(listPath, idx));
+      lineEl.appendChild(header);
+
+      const bodyWrap = document.createElement('div');
+      bodyWrap.className = 'body';
+      renderLineList(line.body, bodyWrap, [...listPath, idx]);
+      lineEl.appendChild(bodyWrap);
+    }
+
+    container.appendChild(lineEl);
+  });
+
+  const dz = document.createElement('div');
+  dz.className = 'line-dropzone';
+  dz.textContent = '+ drag "ball", "counter", or "if ( ) :" here';
+  dz.dataset.path = JSON.stringify(listPath);
+  container.appendChild(dz);
+}
+
+function formatVal(line) {
+  if (line.val == null) return '___';
+  return line.prop === 'fill' ? JSON.stringify(line.val) : line.val;
+}
+
+function toPython(list, indent) {
+  const pad = '    '.repeat(indent);
+  let out = '';
+  for (const line of list) {
+    const objName = line.obj ?? '___';
+    if (line.kind === 'stmt') {
+      out += `${pad}${objName}.${line.prop ?? '___'} ${line.op ?? '___'} ${formatVal(line)}\n`;
+    } else {
+      out += `${pad}if ${objName}.${line.prop ?? '___'} ${line.cmp ?? '___'} ${line.val ?? '___'}:\n`;
+      out += line.body.length ? toPython(line.body, indent + 1) : `${pad}    pass\n`;
+    }
+  }
+  return out || (indent === 0 ? '# (empty — drag some lines in!)\n' : '');
+}
+
+const PROGRAM_HEADER =
+  'ball = Circle(200, 200, 20, fill="red")\n' +
+  'counter = Label(0, 200, 36, size=30)\n' +
+  '\n' +
+  'def onMousePress(mouseX, mouseY):\n';
+
+function renderAll() {
+  if (running) resetSimState();
+  renderLineList(program, document.getElementById('programArea'), []);
+  const body = program.length ? toPython(program, 1) : '    pass\n';
+  document.getElementById('codeOut').textContent = PROGRAM_HEADER + body;
+}
+
+/* ============== Drag and drop (Shopify Draggable — handles mouse/touch robustly) ============== */
+
+const paletteEl = document.getElementById('palette');
+const programAreaEl = document.getElementById('programArea');
+
+/* ---- Palette tokens: drag a token onto a slot, or "ball"/"if ( ):" onto a dropzone ---- */
+
+const tokenDraggable = new Draggable.Draggable([paletteEl], {
+  draggable: '.token',
+  mirror: { constrainDimensions: false },
+});
+
+let tokenDragCat = null;
+let tokenDragVal = null;
+let lastHover = null;
+let lastTokenXY = { x: 0, y: 0 };
+
+function findNewLineDropTarget(el) {
+  const dz = el.closest('.line-dropzone');
+  if (dz) return dz;
+  // allow dropping anywhere on an if-line (header or body) to add to its body
+  const ifLine = el.closest('.line.if');
+  if (ifLine) {
+    const body = ifLine.querySelector(':scope > .body');
+    const innerDz = body && body.querySelector(':scope > .line-dropzone');
+    if (innerDz) return innerDz;
+  }
+  return null;
+}
+
+function findDropTarget(x, y) {
+  const el = document.elementFromPoint(x, y);
+  if (!el) return null;
+
+  if (tokenDragCat === 'line-ball' || tokenDragCat === 'line-counter') {
+    // dropping "ball"/"counter" onto an existing line's object dropdown retargets it
+    const objSlot = el.closest('.slot');
+    if (objSlot && objSlot.dataset.accepts === 'obj') return objSlot;
+    return findNewLineDropTarget(el);
+  }
+  if (tokenDragCat === 'line-if') {
+    return findNewLineDropTarget(el);
+  }
+
+  const slot = el.closest('.slot');
+  if (!slot) return null;
+  if (tokenDragCat === 'prop') {
+    const path = JSON.parse(slot.dataset.path || 'null');
+    if (!path || slot.dataset.accepts !== 'prop') return null;
+    const ln = resolveList(path.listPath)[path.lineIndex];
+    return propOptionsFor(ln).includes(tokenDragVal) ? slot : null;
+  }
+  if (tokenDragCat === 'op') {
+    const path = JSON.parse(slot.dataset.path || 'null');
+    if (!path || slot.dataset.accepts !== 'op') return null;
+    const ln = resolveList(path.listPath)[path.lineIndex];
+    if (ln.prop === 'fill' && tokenDragVal !== '=') return null;
+    return slot;
+  }
+  return (slot.dataset.accepts === tokenDragCat) ? slot : null;
+}
+
+tokenDraggable.on('drag:start', (e) => {
+  tokenDragCat = e.originalSource.dataset.cat;
+  tokenDragVal = e.originalSource.dataset.val;
+});
+
+tokenDraggable.on('drag:move', (e) => {
+  const { clientX, clientY } = e.sensorEvent;
+  lastTokenXY = { x: clientX, y: clientY };
+  const target = findDropTarget(clientX, clientY);
+  if (lastHover && lastHover !== target) lastHover.classList.remove('dropHover');
+  if (target) target.classList.add('dropHover');
+  lastHover = target;
+});
+
+tokenDraggable.on('drag:stop', (e) => {
+  // note: @shopify/draggable's drag:stop event has a bug where e.sensorEvent is
+  // always undefined, so we use the last known position from drag:move instead
+  const { x: clientX, y: clientY } = lastTokenXY;
+  const target = findDropTarget(clientX, clientY);
+  if (lastHover) lastHover.classList.remove('dropHover');
+  lastHover = null;
+  const cat = tokenDragCat;
+  const val = tokenDragCat === 'num' ? Number(tokenDragVal) : tokenDragVal;
+  tokenDragCat = null;
+  tokenDragVal = null;
+  if (!target) return;
+  // defer: Draggable still needs to restore/clean up its own clone this tick
+  setTimeout(() => {
+    if (target.dataset.accepts === 'obj' && (cat === 'line-ball' || cat === 'line-counter')) {
+      const path = JSON.parse(target.dataset.path);
+      const ln = resolveList(path.listPath)[path.lineIndex];
+      ln.obj = (cat === 'line-ball') ? 'ball' : 'counter';
+      resetObjDependents(ln);
+      renderAll();
+    } else if (cat === 'line-ball') {
+      resolveList(JSON.parse(target.dataset.path)).push(makeStmt('ball'));
+      renderAll();
+    } else if (cat === 'line-counter') {
+      resolveList(JSON.parse(target.dataset.path)).push(makeStmt('counter'));
+      renderAll();
+    } else if (cat === 'line-if') {
+      resolveList(JSON.parse(target.dataset.path)).push(makeIf('ball'));
+      renderAll();
+    } else if (cat === 'prop') {
+      const path = JSON.parse(target.dataset.path);
+      const ln = resolveList(path.listPath)[path.lineIndex];
+      ln.prop = val;
+      resetPropDependents(ln);
+      renderAll();
+    } else {
+      const path = JSON.parse(target.dataset.path);
+      resolveList(path.listPath)[path.lineIndex][path.field] = val;
+      renderAll();
+    }
+  }, 0);
+});
+
+/* ---- Line reordering (drag the ✛ handle, Parsons-style) ---- */
+
+const lineDraggable = new Draggable.Draggable([programAreaEl], {
+  draggable: '.line',
+  handle: '.moveHandle',
+  mirror: { constrainDimensions: false },
+});
+
+let lineDragId = null;
+let lastLineHover = null;
+let lastLineXY = { x: 0, y: 0 };
+
+function isInvalidTarget(listPath, draggedId) {
+  let list = program;
+  for (const idx of listPath) {
+    const line = list[idx];
+    if (line.id === draggedId) return true;
+    list = line.body;
+  }
+  return false;
+}
+
+function findLineDropTarget(x, y, draggedId) {
+  const el = document.elementFromPoint(x, y);
+  if (!el) return null;
+
+  const dropzone = el.closest('.line-dropzone');
+  if (dropzone) {
+    const listPath = JSON.parse(dropzone.dataset.path);
+    if (isInvalidTarget(listPath, draggedId)) return null;
+    return { listPath, targetId: null, position: 'end', el: dropzone };
+  }
+
+  // dropping on an if-line's header (not a nested line) inserts into that if's own body
+  const header = el.closest('.ifHeader');
+  if (header) {
+    const ifLineEl = header.parentElement;
+    const ifId = Number(ifLineEl.dataset.lineId);
+    if (ifId === draggedId) return null;
+    const owner = findLineOwner(program, [], ifId);
+    if (!owner) return null;
+    const bodyPath = [...owner.listPath, owner.index];
+    if (isInvalidTarget(bodyPath, draggedId)) return null;
+    return { listPath: bodyPath, targetId: null, position: 'end', el: ifLineEl };
+  }
+
+  const lineEl = el.closest('.line');
+  if (lineEl) {
+    const targetId = Number(lineEl.dataset.lineId);
+    if (targetId === draggedId) return null;
+    const listPath = JSON.parse(lineEl.dataset.listPath);
+    if (isInvalidTarget(listPath, draggedId)) return null;
+    const rect = lineEl.getBoundingClientRect();
+    const position = (y < rect.top + rect.height / 2) ? 'before' : 'after';
+    return { listPath, targetId, position, el: lineEl };
+  }
+  return null;
+}
+
+function clearLineHoverHighlight() {
+  if (lastLineHover) lastLineHover.classList.remove('dropHover', 'dragOverBefore', 'dragOverAfter');
+  lastLineHover = null;
+}
+
+lineDraggable.on('drag:start', (e) => {
+  lineDragId = Number(e.originalSource.dataset.lineId);
+});
+
+lineDraggable.on('drag:move', (e) => {
+  const { clientX, clientY } = e.sensorEvent;
+  lastLineXY = { x: clientX, y: clientY };
+  clearLineHoverHighlight();
+  const target = findLineDropTarget(clientX, clientY, lineDragId);
+  if (target) {
+    lastLineHover = target.el;
+    target.el.classList.add(target.position === 'end' ? 'dropHover' : (target.position === 'before' ? 'dragOverBefore' : 'dragOverAfter'));
+  }
+});
+
+lineDraggable.on('drag:stop', (e) => {
+  // note: @shopify/draggable's drag:stop event has a bug where e.sensorEvent is
+  // always undefined, so we use the last known position from drag:move instead
+  const { x: clientX, y: clientY } = lastLineXY;
+  const target = findLineDropTarget(clientX, clientY, lineDragId);
+  clearLineHoverHighlight();
+  const draggedId = lineDragId;
+  lineDragId = null;
+  if (!target) return;
+  // defer: Draggable still needs to restore/clean up its own clone this tick
+  setTimeout(() => {
+    const owner = findLineOwner(program, [], draggedId);
+    if (owner) moveLineByDrag(owner.listPath, draggedId, target.listPath, target.targetId, target.position);
+  }, 0);
+});
+
+/* ============== Stage / ball state ============== */
+
+const DEFAULT_BALL = { centerX: 200, centerY: 200, radius: 20, fill: 'red' };
+const DEFAULT_COUNTER = { centerX: 200, centerY: 36, value: 0, fill: 'black' };
+let ball = { ...DEFAULT_BALL };
+let counter = { ...DEFAULT_COUNTER };
+
+function getObjState(name) { return name === 'ball' ? ball : counter; }
+
+const canvas = document.getElementById('stageCanvas');
+const ctx = canvas.getContext('2d');
+const errorBox = document.getElementById('errorBox');
+const runBtn = document.getElementById('runBtn');
+const stopBtn = document.getElementById('stopBtn');
+const speedSlider = document.getElementById('speedSlider');
+const speedVal = document.getElementById('speedVal');
+
+let running = false;
+let timer = null;
+
+function showError(msg) { errorBox.textContent = '⚠ ' + msg; errorBox.style.display = 'block'; }
+function clearError() { errorBox.style.display = 'none'; errorBox.textContent = ''; }
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#eef3f7';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const r = Math.max(1, Math.min(180, Number(ball.radius) || 1));
+  ctx.beginPath();
+  ctx.arc(Number(ball.centerX) || 0, Number(ball.centerY) || 0, r, 0, Math.PI * 2);
+  ctx.fillStyle = ball.fill || 'tomato';
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#222';
+  ctx.stroke();
+
+  ctx.font = 'bold 22px Consolas, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = counter.fill || 'black';
+  ctx.fillText(String(counter.value), Number(counter.centerX) || 0, Number(counter.centerY) || 0);
+
+  if (hoverXY) updateHoverInfo(hoverXY.x, hoverXY.y);
+}
+
+/* ---- Hover info: shows the properties of whichever shape is under the cursor ---- */
+
+const hoverInfoEl = document.getElementById('hoverInfo');
+let hoverXY = null;
+
+function formatPropValue(v) {
+  return (typeof v === 'string') ? JSON.stringify(v) : v;
+}
+
+function objPropsLines(name) {
+  const state = getObjState(name);
+  return Object.keys(state).map(k => `${k} = ${formatPropValue(state[k])}`).join('\n');
+}
+
+function hitTestBall(x, y) {
+  const r = Math.max(1, Math.min(180, Number(ball.radius) || 1));
+  const dx = x - (Number(ball.centerX) || 0);
+  const dy = y - (Number(ball.centerY) || 0);
+  return (dx * dx + dy * dy) <= r * r;
+}
+
+function hitTestCounter(x, y) {
+  ctx.font = 'bold 22px Consolas, monospace';
+  const text = String(counter.value);
+  const w = ctx.measureText(text).width;
+  const h = 22;
+  const cx = Number(counter.centerX) || 0;
+  const cy = Number(counter.centerY) || 0;
+  return x >= cx - w / 2 - 4 && x <= cx + w / 2 + 4 && y >= cy - h / 2 - 4 && y <= cy + h / 2 + 4;
+}
+
+function showHoverInfo(name, propsText) {
+  hoverInfoEl.innerHTML = '';
+  const title = document.createElement('div');
+  title.className = 'hoverInfoTitle';
+  title.textContent = name;
+  hoverInfoEl.appendChild(title);
+  const body = document.createElement('div');
+  body.textContent = propsText;
+  hoverInfoEl.appendChild(body);
+  hoverInfoEl.style.display = 'block';
+}
+
+function hideHoverInfo() {
+  hoverInfoEl.style.display = 'none';
+}
+
+function updateHoverInfo(x, y) {
+  if (hitTestCounter(x, y)) {
+    showHoverInfo('counter', objPropsLines('counter'));
+  } else if (hitTestBall(x, y)) {
+    showHoverInfo('ball', objPropsLines('ball'));
+  } else {
+    hideHoverInfo();
+  }
+}
+
+canvas.addEventListener('mousemove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  hoverXY = { x: (e.clientX - rect.left) * scaleX, y: (e.clientY - rect.top) * scaleY };
+  updateHoverInfo(hoverXY.x, hoverXY.y);
+});
+canvas.addEventListener('mouseleave', () => {
+  hoverXY = null;
+  hideHoverInfo();
+});
+
+function evalCompare(left, cmp, right) {
+  switch (cmp) {
+    case '>': return left > right;
+    case '<': return left < right;
+    case '>=': return left >= right;
+    case '<=': return left <= right;
+    case '==': return left === right;
+  }
+  return false;
+}
+
+function runList(list) {
+  for (const line of list) {
+    if (isIncomplete(line)) continue;
+    const state = getObjState(line.obj);
+    if (line.kind === 'stmt') {
+      if (line.op === '=') state[line.prop] = line.val;
+      else if (line.op === '+=') state[line.prop] += line.val;
+      else if (line.op === '-=') state[line.prop] -= line.val;
+    } else if (evalCompare(state[line.prop], line.cmp, line.val)) {
+      runList(line.body);
+    }
+  }
+}
+
+function runOneStep() {
+  try {
+    runList(program);
+    clearError();
+  } catch (e) {
+    showError(e.message);
+    stopRun();
+  }
+  draw();
+}
+
+function startRun() {
+  if (running) return;
+  running = true;
+  runBtn.classList.add('running');
+  runBtn.disabled = true;
+  timer = setInterval(runOneStep, Number(speedSlider.value));
+}
+function stopRun() {
+  running = false;
+  runBtn.classList.remove('running');
+  runBtn.disabled = false;
+  clearInterval(timer);
+}
+
+function resetSimState() {
+  stopRun();
+  ball = { ...DEFAULT_BALL };
+  counter = { ...DEFAULT_COUNTER };
+  clearError();
+  draw();
+}
+
+runBtn.addEventListener('click', startRun);
+stopBtn.addEventListener('click', resetSimState);
+speedSlider.addEventListener('input', () => {
+  speedVal.textContent = speedSlider.value + 'ms/step';
+  if (running) { clearInterval(timer); timer = setInterval(runOneStep, Number(speedSlider.value)); }
+});
+
+/* ============== Levels ============== */
+
+const LEVELS = [
+  {
+    description: 'Move the ball right by 5. When the ball’s center is bigger than 400, reset the ball.',
+    stmts: [ { obj: 'ball', prop: 'centerX', op: '+=', val: 5 } ],
+    ifs: [ { obj: 'ball', prop: 'centerX', cmp: ['>', '>='], val: 400,
+      body: [ { obj: 'ball', prop: 'centerX', op: '=' } ] } ],
+  },
+  {
+    description: 'Make the ball bigger by 2. When the ball gets to 100, reset the ball to 20.',
+    stmts: [ { obj: 'ball', prop: 'radius', op: '+=', val: 2 } ],
+    ifs: [ { obj: 'ball', prop: 'radius', cmp: ['==', '>='], val: 100,
+      body: [ { obj: 'ball', prop: 'radius', op: '=', val: 20 } ] } ],
+  },
+  {
+    description: 'Make the ball smaller by 2. When the ball gets to size 1, reset the ball to 100 and make the counter go up by 1.',
+    stmts: [ { obj: 'ball', prop: 'radius', op: '-=', val: 2 } ],
+    ifs: [ { obj: 'ball', prop: 'radius', cmp: ['==', '<='], val: 1,
+      body: [
+        { obj: 'ball', prop: 'radius', op: '=', val: 100 },
+        { obj: 'counter', prop: 'value', op: '+=', val: 1 },
+      ] } ],
+  },
+  {
+    description: 'Make the counter get bigger. When the counter gets to 30, reset the counter and make the ball get bigger by 5.',
+    stmts: [ { obj: 'counter', prop: 'value', op: '+=' } ],
+    ifs: [ { obj: 'counter', prop: 'value', cmp: ['==', '>='], val: 30,
+      body: [
+        { obj: 'counter', prop: 'value', op: '=' },
+        { obj: 'ball', prop: 'radius', op: '+=', val: 5 },
+      ] } ],
+  },
+  {
+    description: 'Make the counter bigger by 1. When it gets to 30, reset the counter and move the ball down by 1.',
+    stmts: [ { obj: 'counter', prop: 'value', op: '+=', val: 1 } ],
+    ifs: [ { obj: 'counter', prop: 'value', cmp: ['==', '>='], val: 30,
+      body: [
+        { obj: 'counter', prop: 'value', op: '=' },
+        { obj: 'ball', prop: 'centerY', op: '+=', val: 1 },
+      ] } ],
+  },
+  {
+    description: 'Move the ball right by 4. When the ball’s center is bigger than 400, reset the ball and change its color to "blue".',
+    stmts: [ { obj: 'ball', prop: 'centerX', op: '+=', val: 4 } ],
+    ifs: [ { obj: 'ball', prop: 'centerX', cmp: ['>', '>='], val: 400,
+      body: [
+        { obj: 'ball', prop: 'centerX', op: '=' },
+        { obj: 'ball', prop: 'fill', op: '=', val: 'blue' },
+      ] } ],
+  },
+  {
+    description: 'Move the ball down by 2. When the ball’s center is bigger than 400, reset the ball to 0 and make the counter go up by 1.',
+    stmts: [ { obj: 'ball', prop: 'centerY', op: '+=', val: 2 } ],
+    ifs: [ { obj: 'ball', prop: 'centerY', cmp: ['>', '>='], val: 400,
+      body: [
+        { obj: 'ball', prop: 'centerY', op: '=', val: 0 },
+        { obj: 'counter', prop: 'value', op: '+=', val: 1 },
+      ] } ],
+  },
+  {
+    description: 'Make the counter bigger by 2. When the counter gets to 50, reset the counter and change the ball’s color to "green".',
+    stmts: [ { obj: 'counter', prop: 'value', op: '+=', val: 2 } ],
+    ifs: [ { obj: 'counter', prop: 'value', cmp: ['==', '>='], val: 50,
+      body: [
+        { obj: 'counter', prop: 'value', op: '=' },
+        { obj: 'ball', prop: 'fill', op: '=', val: 'green' },
+      ] } ],
+  },
+  {
+    description: 'Make the ball smaller by 1. When the ball gets to size 1, reset the ball to 50 and move it right by 20.',
+    stmts: [ { obj: 'ball', prop: 'radius', op: '-=', val: 1 } ],
+    ifs: [ { obj: 'ball', prop: 'radius', cmp: ['==', '<='], val: 1,
+      body: [
+        { obj: 'ball', prop: 'radius', op: '=', val: 50 },
+        { obj: 'ball', prop: 'centerX', op: '+=', val: 20 },
+      ] } ],
+  },
+  {
+    description: 'Move the ball right by 3 and make the counter bigger by 1. When the ball’s center is bigger than 400, reset the ball, reset the counter, and change the ball’s color to "purple".',
+    stmts: [
+      { obj: 'ball', prop: 'centerX', op: '+=', val: 3 },
+      { obj: 'counter', prop: 'value', op: '+=', val: 1 },
+    ],
+    ifs: [ { obj: 'ball', prop: 'centerX', cmp: ['>', '>='], val: 400,
+      body: [
+        { obj: 'ball', prop: 'centerX', op: '=' },
+        { obj: 'counter', prop: 'value', op: '=' },
+        { obj: 'ball', prop: 'fill', op: '=', val: 'purple' },
+      ] } ],
+  },
+];
+
+function valMatches(spec, actual) {
+  if (spec === undefined) return actual != null;
+  if (Array.isArray(spec)) return spec.includes(actual);
+  return spec === actual;
+}
+
+function stmtSpecMatches(line, spec) {
+  return line.kind === 'stmt' && line.obj === spec.obj && line.prop === spec.prop &&
+    valMatches(spec.op, line.op) && valMatches(spec.val, line.val);
+}
+
+function matchStmtBag(lines, specs) {
+  const pool = lines.slice();
+  for (const spec of specs) {
+    const idx = pool.findIndex(l => stmtSpecMatches(l, spec));
+    if (idx === -1) return false;
+    pool.splice(idx, 1);
+  }
+  return pool.length === 0;
+}
+
+function ifSpecMatches(line, spec) {
+  return line.kind === 'if' && line.obj === spec.obj && line.prop === spec.prop &&
+    valMatches(spec.cmp, line.cmp) && valMatches(spec.val, line.val) &&
+    matchStmtBag(line.body, spec.body);
+}
+
+function checkLevel(list, level) {
+  const stmtLines = list.filter(l => l.kind === 'stmt');
+  const ifLines = list.filter(l => l.kind === 'if');
+  if (stmtLines.length !== level.stmts.length) return false;
+  if (ifLines.length !== level.ifs.length) return false;
+  if (!matchStmtBag(stmtLines, level.stmts)) return false;
+
+  const ifPool = ifLines.slice();
+  for (const spec of level.ifs) {
+    const idx = ifPool.findIndex(l => ifSpecMatches(l, spec));
+    if (idx === -1) return false;
+    ifPool.splice(idx, 1);
+  }
+  return true;
+}
+
+let currentLevel = 0;
+
+const levelNumEl = document.getElementById('levelNum');
+const levelDescEl = document.getElementById('levelDesc');
+const levelStatusEl = document.getElementById('levelStatus');
+const checkBtn = document.getElementById('checkBtn');
+const nextLevelBtn = document.getElementById('nextLevelBtn');
+const prevLevelBtn = document.getElementById('prevLevelBtn');
+
+function goToLevel(n) {
+  currentLevel = Math.max(0, Math.min(LEVELS.length - 1, n));
+  stopRun();
+  program = [];
+  nextId = 1;
+  ball = { ...DEFAULT_BALL };
+  counter = { ...DEFAULT_COUNTER };
+  clearError();
+
+  levelNumEl.textContent = currentLevel + 1;
+  levelDescEl.textContent = LEVELS[currentLevel].description;
+  levelStatusEl.textContent = '';
+  levelStatusEl.className = 'levelStatus';
+  nextLevelBtn.disabled = true;
+  prevLevelBtn.disabled = currentLevel === 0;
+
+  renderAll();
+  draw();
+}
+
+checkBtn.addEventListener('click', () => {
+  const ok = checkLevel(program, LEVELS[currentLevel]);
+  if (ok) {
+    if (currentLevel === LEVELS.length - 1) {
+      levelStatusEl.textContent = '\u{1F389} Correct! You completed all 10 levels!';
+      nextLevelBtn.disabled = true;
+    } else {
+      levelStatusEl.textContent = '✅ Correct! Click "Next Level" to continue.';
+      nextLevelBtn.disabled = false;
+    }
+    levelStatusEl.className = 'levelStatus pass';
+  } else {
+    levelStatusEl.textContent = '❌ Not quite yet — check your code against the description.';
+    levelStatusEl.className = 'levelStatus fail';
+    nextLevelBtn.disabled = true;
+  }
+});
+
+nextLevelBtn.addEventListener('click', () => {
+  if (nextLevelBtn.disabled) return;
+  if (currentLevel < LEVELS.length - 1) goToLevel(currentLevel + 1);
+});
+
+prevLevelBtn.addEventListener('click', () => {
+  if (currentLevel > 0) goToLevel(currentLevel - 1);
+});
+
+goToLevel(0);
+</script>
+
+</body>
+</html>
